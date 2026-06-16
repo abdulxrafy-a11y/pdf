@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Rafy">
+    <meta name="description" content="Free online PDF tools - Rotate PDF, Watermark PDF, Merge PDFs, Split PDF, and Convert Images to PDF. 100% client-side processing. No server uploads, maximum privacy.">
+    <meta name="keywords" content="PDF tools, merge PDF, split PDF, rotate PDF, watermark PDF, image to PDF, free PDF utilities, online PDF editor, PDF combiner">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://pdfutilityhub.com/">
+    <title>PDF Utility Hub - Free Online PDF Tools (Rotate, Merge, Split, Image to PDF)</title>
+    <!-- Crafted by Rafy - Enterprise PDF Architecture -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .dropzone { transition: all 0.2s ease; cursor: pointer; min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .dropzone-active { border-color: #4f46e5 !important; background-color: #eef2ff !important; }
+        .step-circle { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #4f46e5; color: #fff; font-weight: 700; font-size: 0.875rem; flex-shrink: 0; }
+        .step-connector { width: 2rem; height: 2px; background: #d1d5db; margin: 0 0.5rem; }
+        .tab-btn { transition: all 0.2s ease; }
+        .tab-btn-active { background: #4f46e5; color: #fff; box-shadow: 0 4px 14px rgba(79,70,229,0.35); }
+        .spinner { border: 3px solid #e5e7eb; border-top-color: #4f46e5; border-radius: 50%; width: 2.5rem; height: 2.5rem; animation: spin 0.8s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast { transform: translateX(120%); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease; opacity: 0; max-width: 24rem; }
+        .toast-visible { transform: translateX(0); opacity: 1; }
+        .toast-hiding { transform: translateX(120%); opacity: 0; }
+        .file-item { transition: background 0.15s ease; }
+        .file-item:hover { background: #f9fafb; }
+        .cookie-banner { transition: transform 0.4s ease; }
+        .cookie-banner-hidden { transform: translateY(100%); }
+        .tab-panel { display: none; }
+        .tab-panel-active { display: block; }
+        .ad-container { min-height: 90px; }
+        @media (max-width: 640px) {
+            .step-connector { width: 1rem; margin: 0 0.25rem; }
+            .dropzone { min-height: 120px; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased flex flex-col min-h-screen">
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="flex items-center space-x-2 text-indigo-600 font-bold text-xl" aria-label="PDF Utility Hub Home">
+                    <i class="fas fa-file-pdf text-2xl"></i>
+                    <span>PDF<span class="text-gray-800">Utility</span>Hub</span>
+                </a>
+                <div class="hidden md:flex items-center space-x-1" id="desktop-tabs" role="tablist">
+                    <button data-tab="rotate" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" role="tab" aria-controls="rotate-panel" aria-selected="true">
+                        <i class="fas fa-sync-alt mr-1.5"></i>Rotate & Watermark
+                    </button>
+                    <button data-tab="merge" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" role="tab" aria-controls="merge-panel" aria-selected="false">
+                        <i class="fas fa-layer-group mr-1.5"></i>Merge
+                    </button>
+                    <button data-tab="split" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" role="tab" aria-controls="split-panel" aria-selected="false">
+                        <i class="fas fa-cut mr-1.5"></i>Split
+                    </button>
+                    <button data-tab="compress" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" role="tab" aria-controls="compress-panel" aria-selected="false">
+                        <i class="fas fa-compress-alt mr-1.5"></i>Compress
+                    </button>
+                    <button data-tab="image" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" role="tab" aria-controls="image-panel" aria-selected="false">
+                        <i class="fas fa-file-image mr-1.5"></i>Image to PDF
+                    </button>
+                </div>
+                <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100" aria-label="Toggle menu">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-gray-200 bg-white px-4 py-3 space-y-1">
+            <button data-tab="rotate" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600">Rotate & Watermark</button>
+            <button data-tab="merge" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600">Merge PDFs</button>
+            <button data-tab="split" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600">Split PDF</button>
+            <button data-tab="compress" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600">Compress PDF</button>
+            <button data-tab="image" class="tab-btn w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600">Image to PDF</button>
+        </div>
+    </nav>
+
+    <!-- ===== COOKIE CONSENT BANNER ===== -->
+    <div id="cookie-banner" class="cookie-banner fixed bottom-0 left-0 right-0 z-50 bg-gray-900/95 text-white px-4 py-4 shadow-2xl">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p class="text-sm text-gray-300 text-center sm:text-left">
+                <i class="fas fa-cookie-bite text-indigo-400 mr-2"></i>
+                This site uses cookies for analytics and personalized ads via Google AdSense. By clicking "Accept", you consent to our use of cookies.
+                <a href="privacy.html" class="text-indigo-400 underline hover:text-indigo-300 ml-1">Privacy Policy</a>
+            </p>
+            <div class="flex gap-2 shrink-0">
+                <button id="cookie-accept" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition-colors">Accept</button>
+                <button id="cookie-decline" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">Decline</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="flex-1">
+
+        <!-- Hero Section -->
+        <section class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 text-white">
+            <div class="max-w-5xl mx-auto px-4 py-12 md:py-20 text-center">
+                <h1 class="text-3xl md:text-5xl font-extrabold leading-tight mb-4">Free Online PDF Tools</h1>
+                <p class="text-lg md:text-xl text-indigo-200 max-w-2xl mx-auto mb-8">
+                    Rotate, watermark, merge, split PDFs, and convert images to PDF — all <strong>100% in your browser</strong>. 
+                    Your files never leave your device.
+                </p>
+                <div class="flex flex-wrap justify-center gap-3 text-sm text-indigo-200">
+                    <span class="inline-flex items-center gap-1.5 bg-white/10 px-4 py-2 rounded-full"><i class="fas fa-lock text-emerald-300"></i> Zero Server Upload</span>
+                    <span class="inline-flex items-center gap-1.5 bg-white/10 px-4 py-2 rounded-full"><i class="fas fa-bolt text-yellow-300"></i> Lightning Fast</span>
+                    <span class="inline-flex items-center gap-1.5 bg-white/10 px-4 py-2 rounded-full"><i class="fas fa-infinity text-blue-300"></i> No File Size Limits</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Top Ad Slot -->
+        <div id="ad-slot-top" class="ad-container bg-gray-100 flex items-center justify-center py-6 px-4 border-b border-gray-200">
+            <div class="text-center text-gray-400 text-sm">
+                <i class="fas fa-ad text-gray-300 mr-2"></i>
+                <span>Advertisement</span>
+                <!-- AdSense code will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Tool Tabs Navigation -->
+        <section class="max-w-5xl mx-auto px-4 pt-8 pb-2">
+            <div class="flex flex-wrap gap-2 border-b border-gray-200 pb-2" role="tablist">
+                <button data-tab="rotate" class="tab-btn px-5 py-2.5 rounded-t-lg text-sm font-semibold text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-all" role="tab" aria-controls="rotate-panel" aria-selected="true">
+                    <i class="fas fa-sync-alt mr-1.5"></i>Rotate & Watermark
+                </button>
+                <button data-tab="merge" class="tab-btn px-5 py-2.5 rounded-t-lg text-sm font-semibold text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-all" role="tab" aria-controls="merge-panel" aria-selected="false">
+                    <i class="fas fa-layer-group mr-1.5"></i>Merge PDFs
+                </button>
+                <button data-tab="split" class="tab-btn px-5 py-2.5 rounded-t-lg text-sm font-semibold text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-all" role="tab" aria-controls="split-panel" aria-selected="false">
+                    <i class="fas fa-cut mr-1.5"></i>Split PDF
+                </button>
+                <button data-tab="compress" class="tab-btn px-5 py-2.5 rounded-t-lg text-sm font-semibold text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-all" role="tab" aria-controls="compress-panel" aria-selected="false">
+                    <i class="fas fa-compress-alt mr-1.5"></i>Compress PDF
+                </button>
+                <button data-tab="image" class="tab-btn px-5 py-2.5 rounded-t-lg text-sm font-semibold text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-all" role="tab" aria-controls="image-panel" aria-selected="false">
+                    <i class="fas fa-file-image mr-1.5"></i>Image to PDF
+                </button>
+            </div>
+        </section>
+
+        <!-- Tool Panels -->
+        <section class="max-w-5xl mx-auto px-4 pb-12">
+
+            <!-- ===== ROTATE & WATERMARK PANEL ===== -->
+            <div id="rotate-panel" class="tab-panel tab-panel-active" role="tabpanel" aria-label="Rotate and Watermark PDF">
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8 mt-6">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center"><i class="fas fa-sync-alt text-indigo-600 text-2xl"></i></div>
+                        <div><h2 class="text-2xl font-bold">Rotate & Watermark PDF</h2><p class="text-sm text-gray-500">Rotate pages and add custom text watermarks</p></div>
+                    </div>
+
+                    <div id="rotate-dropzone" class="dropzone border-2 border-dashed border-gray-300 rounded-xl p-6 md:p-10 text-center hover:border-indigo-400">
+                        <i class="fas fa-cloud-upload-alt text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-600 text-base">Drag & drop your PDF here or <span class="text-indigo-600 font-semibold cursor-pointer">browse files</span></p>
+                        <p class="text-xs text-gray-400 mt-1">Supports .pdf files</p>
+                        <input type="file" id="rotate-file-input" accept=".pdf" class="hidden">
+                    </div>
+
+                    <!-- Step Guide -->
+                    <div class="flex items-center justify-center flex-wrap gap-1 mt-6">
+                        <div class="flex items-center gap-2"><span class="step-circle">1</span><span class="text-sm font-medium text-gray-700">Upload PDF</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">2</span><span class="text-sm font-medium text-gray-700">Configure</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">3</span><span class="text-sm font-medium text-gray-700">Download</span></div>
+                    </div>
+
+                    <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="rotate-angle" class="block text-sm font-semibold text-gray-700 mb-1">Rotation Angle</label>
+                            <select id="rotate-angle" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                                <option value="0">No Rotation (0°)</option>
+                                <option value="90">90° Clockwise</option>
+                                <option value="180">180° (Upside Down)</option>
+                                <option value="270">270° Clockwise</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="rotate-watermark" class="block text-sm font-semibold text-gray-700 mb-1">Watermark Text (optional)</label>
+                            <input type="text" id="rotate-watermark" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., CONFIDENTIAL">
+                        </div>
+                    </div>
+
+                    <button id="rotate-btn" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-cog mr-2"></i> Process PDF
+                    </button>
+
+                    <div id="rotate-spinner" class="hidden flex items-center justify-center gap-3 mt-6">
+                        <div class="spinner"></div><span class="text-gray-600 font-medium">Processing your PDF...</span>
+                    </div>
+
+                    <div id="rotate-download-area" class="hidden mt-6 p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <p class="text-emerald-700 font-semibold flex items-center gap-2 mb-3"><i class="fas fa-check-circle text-emerald-500"></i> PDF processed successfully!</p>
+                        <button id="rotate-download-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                            <i class="fas fa-download mr-2"></i> Download Modified PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== MERGE PDFs PANEL ===== -->
+            <div id="merge-panel" class="tab-panel" role="tabpanel" aria-label="Merge PDF Files">
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8 mt-6">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center"><i class="fas fa-layer-group text-indigo-600 text-2xl"></i></div>
+                        <div><h2 class="text-2xl font-bold">Merge PDFs</h2><p class="text-sm text-gray-500">Combine multiple PDFs into one file</p></div>
+                    </div>
+
+                    <div id="merge-dropzone" class="dropzone border-2 border-dashed border-gray-300 rounded-xl p-6 md:p-10 text-center hover:border-indigo-400">
+                        <i class="fas fa-cloud-upload-alt text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-600 text-base">Drag & drop PDF files here or <span class="text-indigo-600 font-semibold cursor-pointer">browse files</span></p>
+                        <p class="text-xs text-gray-400 mt-1">Select multiple .pdf files</p>
+                        <input type="file" id="merge-file-input" accept=".pdf" multiple class="hidden">
+                    </div>
+
+                    <!-- Step Guide -->
+                    <div class="flex items-center justify-center flex-wrap gap-1 mt-6">
+                        <div class="flex items-center gap-2"><span class="step-circle">1</span><span class="text-sm font-medium text-gray-700">Select Multiple PDFs</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">2</span><span class="text-sm font-medium text-gray-700">Arrange & Review</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">3</span><span class="text-sm font-medium text-gray-700">Merge</span></div>
+                    </div>
+
+                    <!-- File List for reordering -->
+                    <div id="merge-file-list" class="mt-6 space-y-2"></div>
+
+                    <button id="merge-btn" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-object-group mr-2"></i> Merge PDFs
+                    </button>
+
+                    <div id="merge-spinner" class="hidden flex items-center justify-center gap-3 mt-6">
+                        <div class="spinner"></div><span class="text-gray-600 font-medium">Merging PDFs...</span>
+                    </div>
+
+                    <div id="merge-download-area" class="hidden mt-6 p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <p class="text-emerald-700 font-semibold flex items-center gap-2 mb-3"><i class="fas fa-check-circle text-emerald-500"></i> PDFs merged successfully!</p>
+                        <button id="merge-download-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                            <i class="fas fa-download mr-2"></i> Download Merged PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== SPLIT PDF PANEL ===== -->
+            <div id="split-panel" class="tab-panel" role="tabpanel" aria-label="Split PDF">
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8 mt-6">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center"><i class="fas fa-cut text-indigo-600 text-2xl"></i></div>
+                        <div><h2 class="text-2xl font-bold">Split PDF</h2><p class="text-sm text-gray-500">Extract specific pages from a PDF</p></div>
+                    </div>
+
+                    <div id="split-dropzone" class="dropzone border-2 border-dashed border-gray-300 rounded-xl p-6 md:p-10 text-center hover:border-indigo-400">
+                        <i class="fas fa-cloud-upload-alt text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-600 text-base">Drag & drop your PDF here or <span class="text-indigo-600 font-semibold cursor-pointer">browse files</span></p>
+                        <p class="text-xs text-gray-400 mt-1">Supports .pdf files</p>
+                        <input type="file" id="split-file-input" accept=".pdf" class="hidden">
+                    </div>
+
+                    <!-- Step Guide -->
+                    <div class="flex items-center justify-center flex-wrap gap-1 mt-6">
+                        <div class="flex items-center gap-2"><span class="step-circle">1</span><span class="text-sm font-medium text-gray-700">Upload PDF</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">2</span><span class="text-sm font-medium text-gray-700">Enter Valid Range</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">3</span><span class="text-sm font-medium text-gray-700">Split & Download</span></div>
+                    </div>
+
+                    <div id="split-page-count" class="hidden mt-6 px-4 py-3 bg-indigo-50 text-indigo-800 rounded-lg font-semibold text-center">
+                        <i class="fas fa-file-alt mr-2"></i> Total Pages: <span id="split-page-count-value">0</span>
+                    </div>
+
+                    <div class="mt-4">
+                        <label for="split-range" class="block text-sm font-semibold text-gray-700 mb-1">Page Range</label>
+                        <input type="text" id="split-range" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., 1-3, 5, 7-9">
+                        <p class="text-xs text-gray-400 mt-1">Use hyphens for ranges and commas to separate multiple ranges</p>
+                    </div>
+
+                    <button id="split-btn" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-cut mr-2"></i> Split PDF
+                    </button>
+
+                    <div id="split-spinner" class="hidden flex items-center justify-center gap-3 mt-6">
+                        <div class="spinner"></div><span class="text-gray-600 font-medium">Splitting PDF...</span>
+                    </div>
+
+                    <div id="split-download-area" class="hidden mt-6 p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <p class="text-emerald-700 font-semibold flex items-center gap-2 mb-3"><i class="fas fa-check-circle text-emerald-500"></i> PDF split successfully!</p>
+                        <button id="split-download-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                            <i class="fas fa-download mr-2"></i> Download Split PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== COMPRESS PDF PANEL ===== -->
+            <div id="compress-panel" class="tab-panel" role="tabpanel" aria-label="Compress PDF">
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8 mt-6">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center"><i class="fas fa-compress-alt text-indigo-600 text-2xl"></i></div>
+                        <div><h2 class="text-2xl font-bold">Compress PDF</h2><p class="text-sm text-gray-500">Reduce PDF file size efficiently</p></div>
+                    </div>
+
+                    <div id="compress-dropzone" class="dropzone border-2 border-dashed border-gray-300 rounded-xl p-6 md:p-10 text-center hover:border-indigo-400">
+                        <i class="fas fa-cloud-upload-alt text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-600 text-base">Drag & drop your PDF here or <span class="text-indigo-600 font-semibold cursor-pointer">browse files</span></p>
+                        <p class="text-xs text-gray-400 mt-1">Supports .pdf files</p>
+                        <input type="file" id="compress-file-input" accept=".pdf" class="hidden">
+                    </div>
+
+                    <div class="flex items-center justify-center flex-wrap gap-1 mt-6">
+                        <div class="flex items-center gap-2"><span class="step-circle">1</span><span class="text-sm font-medium text-gray-700">Upload PDF</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">2</span><span class="text-sm font-medium text-gray-700">Choose Level</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">3</span><span class="text-sm font-medium text-gray-700">Download</span></div>
+                    </div>
+
+                    <div class="mt-6">
+                        <label for="compress-level" class="block text-sm font-semibold text-gray-700 mb-1">Compression Level</label>
+                        <select id="compress-level" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                            <option value="light">Light – Fast, moderate size reduction</option>
+                            <option value="medium" selected>Medium – Balanced compression</option>
+                            <option value="high">High – Maximum size reduction (slower)</option>
+                        </select>
+                        <p class="text-xs text-gray-400 mt-1">Higher levels remove more redundant data but take longer to process.</p>
+                    </div>
+
+                    <div id="compress-file-info" class="hidden mt-4 px-4 py-3 bg-indigo-50 text-indigo-800 rounded-lg font-semibold text-center">
+                        <i class="fas fa-file-alt mr-2"></i> Original Size: <span id="compress-original-size">0</span>
+                    </div>
+
+                    <button id="compress-btn" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-compress-alt mr-2"></i> Compress PDF
+                    </button>
+
+                    <div id="compress-spinner" class="hidden flex items-center justify-center gap-3 mt-6">
+                        <div class="spinner"></div><span class="text-gray-600 font-medium">Compressing PDF...</span>
+                    </div>
+
+                    <div id="compress-download-area" class="hidden mt-6 p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <p class="text-emerald-700 font-semibold flex items-center gap-2 mb-1"><i class="fas fa-check-circle text-emerald-500"></i> PDF compressed successfully!</p>
+                        <div class="flex justify-between text-sm text-gray-600 mb-3 bg-white rounded-lg px-3 py-2 border border-emerald-100">
+                            <span>Original: <strong id="compress-result-original">0</strong></span>
+                            <span>Compressed: <strong id="compress-result-compressed" class="text-emerald-600">0</strong></span>
+                            <span>Saved: <strong id="compress-result-savings" class="text-emerald-600">0%</strong></span>
+                        </div>
+                        <button id="compress-download-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                            <i class="fas fa-download mr-2"></i> Download Compressed PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== IMAGE TO PDF PANEL ===== -->
+            <div id="image-panel" class="tab-panel" role="tabpanel" aria-label="Image to PDF">
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8 mt-6">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-14 h-14 bg-indigo-100 rounded-2xl flex items-center justify-center"><i class="fas fa-file-image text-indigo-600 text-2xl"></i></div>
+                        <div><h2 class="text-2xl font-bold">Image to PDF</h2><p class="text-sm text-gray-500">Convert JPG/PNG images to A4 PDF</p></div>
+                    </div>
+
+                    <div id="image-dropzone" class="dropzone border-2 border-dashed border-gray-300 rounded-xl p-6 md:p-10 text-center hover:border-indigo-400">
+                        <i class="fas fa-cloud-upload-alt text-5xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-600 text-base">Drag & drop images here or <span class="text-indigo-600 font-semibold cursor-pointer">browse files</span></p>
+                        <p class="text-xs text-gray-400 mt-1">Supports .jpg, .jpeg, .png files</p>
+                        <input type="file" id="image-file-input" accept=".jpg,.jpeg,.png" multiple class="hidden">
+                    </div>
+
+                    <!-- Step Guide -->
+                    <div class="flex items-center justify-center flex-wrap gap-1 mt-6">
+                        <div class="flex items-center gap-2"><span class="step-circle">1</span><span class="text-sm font-medium text-gray-700">Upload Images</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">2</span><span class="text-sm font-medium text-gray-700">Convert</span></div>
+                        <div class="step-connector"></div>
+                        <div class="flex items-center gap-2"><span class="step-circle">3</span><span class="text-sm font-medium text-gray-700">Download</span></div>
+                    </div>
+
+                    <div id="image-file-list" class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+                    <button id="image-btn" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-file-pdf mr-2"></i> Convert to PDF
+                    </button>
+
+                    <div id="image-spinner" class="hidden flex items-center justify-center gap-3 mt-6">
+                        <div class="spinner"></div><span class="text-gray-600 font-medium">Generating PDF...</span>
+                    </div>
+
+                    <div id="image-download-area" class="hidden mt-6 p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                        <p class="text-emerald-700 font-semibold flex items-center gap-2 mb-3"><i class="fas fa-check-circle text-emerald-500"></i> PDF generated successfully!</p>
+                        <button id="image-download-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                            <i class="fas fa-download mr-2"></i> Download PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Bottom Ad Slot -->
+        <div id="ad-slot-bottom" class="ad-container bg-gray-100 flex items-center justify-center py-6 px-4 border-t border-gray-200">
+            <div class="text-center text-gray-400 text-sm">
+                <i class="fas fa-ad text-gray-300 mr-2"></i>
+                <span>Advertisement</span>
+            </div>
+        </div>
+
+        <!-- SEO Content Block -->
+        <section class="bg-white border-t border-gray-200">
+            <div class="max-w-4xl mx-auto px-4 py-12 md:py-16">
+                <article id="seo-content" itemscope itemtype="https://schema.org/Article">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6">Free Online PDF Tools — 100% Client-Side Processing</h2>
+                    <div class="prose prose-gray max-w-none text-gray-600 space-y-4">
+                        <p>PDF Utility Hub offers a comprehensive suite of free PDF tools that run entirely in your browser. Unlike other online PDF services that upload your files to remote servers, we process everything locally on your device. This means your sensitive documents — contracts, invoices, personal records — never leave your computer. <strong>Zero server upload, maximum privacy.</strong></p>
+
+                        <h3 class="text-xl font-semibold text-gray-800 mt-8 mb-3">Rotate and Watermark PDF Documents</h3>
+                        <p>Need to correct a scanned document's orientation? Our rotate tool lets you turn pages by 90°, 180°, or 270° with a single click. You can also overlay custom text watermarks such as "CONFIDENTIAL", "DRAFT", or "FOR REVIEW" to protect your intellectual property. The watermark is drawn directly onto the PDF pages using client-side rendering — nothing is stored or transmitted.</p>
+
+                        <h3 class="text-xl font-semibold text-gray-800 mt-8 mb-3">Merge Multiple PDFs into One File</h3>
+                        <p>Combine several PDF documents into a single, organized file. Whether you're merging chapters of a report, combining scanned documents, or consolidating invoices, our merge tool makes it simple. You can visually reorder the files by dragging or using the up/down controls, and remove any file before merging. The resulting PDF preserves the original quality of all pages.</p>
+
+                        <h3 class="text-xl font-semibold text-gray-800 mt-8 mb-3">Split PDF by Page Range</h3>
+                        <p>Extract specific pages from a large PDF document. After uploading, the tool automatically reads and displays the total page count. Simply enter a page range (e.g., <code>1-3, 5, 7-9</code>) and the tool extracts those pages into a new PDF. This is perfect for separating chapters, extracting specific sections, or splitting large documents into smaller, more manageable files.</p>
+
+                        <h3 class="text-xl font-semibold text-gray-800 mt-8 mb-3">Convert Images to A4 PDF</h3>
+                        <p>Transform your JPG and PNG images into professionally formatted A4 PDF documents. Each image is placed on a separate page with proper margins. Ideal for creating portfolios, scanning archives, digitizing physical documents, or converting photo collections into a single PDF document. The tool handles images of various sizes and orientations.</p>
+
+                        <h3 class="text-xl font-semibold text-gray-800 mt-8 mb-3">Why Choose PDF Utility Hub?</h3>
+                        <ul class="list-disc pl-6 space-y-2">
+                            <li><strong>100% Free:</strong> No hidden charges, no premium plans, no registration required.</li>
+                            <li><strong>Private & Secure:</strong> All processing happens in your browser — your files never touch any server.</li>
+                            <li><strong>No File Size Limits:</strong> Process large PDFs without restrictions.</li>
+                            <li><strong>Works Offline:</strong> After the initial page load, most tools continue to work even without internet.</li>
+                            <li><strong>Cross-Platform:</strong> Works on Windows, Mac, Linux, ChromeOS, tablets, and smartphones.</li>
+                        </ul>
+
+                        <p class="mt-8 text-sm text-gray-400">PDF Utility Hub is developed and maintained by <strong>Rafy</strong>. All tools are provided for personal and commercial use with no warranties.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="bg-gray-900 text-gray-400 border-t border-gray-800">
+        <div class="max-w-6xl mx-auto px-4 py-10 md:py-14">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <div class="flex items-center gap-2 text-white font-bold text-lg mb-3"><i class="fas fa-file-pdf text-indigo-400"></i> PDF<span class="text-white">Utility</span>Hub</div>
+                    <p class="text-sm leading-relaxed">Free, private, 100% client-side PDF tools. Your files never leave your device. No registration, no limits, no tracking.</p>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-3 uppercase tracking-wider text-xs">Tools</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="/rotate" class="hover:text-white transition-colors">Rotate & Watermark</a></li>
+                        <li><a href="/merge" class="hover:text-white transition-colors">Merge PDFs</a></li>
+                        <li><a href="/split" class="hover:text-white transition-colors">Split PDF</a></li>
+                        <li><a href="/compress" class="hover:text-white transition-colors">Compress PDF</a></li>
+                        <li><a href="/image-to-pdf" class="hover:text-white transition-colors">Image to PDF</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-semibold mb-3 uppercase tracking-wider text-xs">Legal & Info</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="privacy.html" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                        <li><a href="terms.html" class="hover:text-white transition-colors">Terms of Service</a></li>
+                        <li><a href="disclaimer.html" class="hover:text-white transition-colors">Disclaimer</a></li>
+                        <li><a href="about.html" class="hover:text-white transition-colors">About Us</a></li>
+                        <li><a href="contact.html" class="hover:text-white transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-10 pt-6 border-t border-gray-800 text-center text-sm">
+                <p>&copy; 2026 <strong class="text-white">Rafy</strong>. All rights reserved. Built with <i class="fas fa-heart text-red-500 mx-1"></i> in Jahanian, Pakistan.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="js/pdf-core.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
